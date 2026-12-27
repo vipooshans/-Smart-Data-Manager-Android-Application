@@ -93,6 +93,8 @@ to the phone and open it; Android asks you to allow installs from that app. A Pl
 3. Open **Networks**, edit each router, and enter its Wi-Fi name and password.
 4. Forget both routers in Android's Wi-Fi settings, then accept Android's prompt to let the app suggest networks.
 5. Keep mobile data on.
+6. Under *Settings → Permissions*, allow location **all the time**. Otherwise, after a phone restart, Android hides Wi-Fi
+   names and switching stays paused on Wi-Fi until you open the app. Entering each router's address also avoids this.
 
 *Settings → Demo mode* shows sample numbers under a banner. They are never stored.
 
