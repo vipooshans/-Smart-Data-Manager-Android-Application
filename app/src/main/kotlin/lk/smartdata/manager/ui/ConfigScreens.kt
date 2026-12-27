@@ -28,6 +28,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.serialization.json.Json
 import lk.smartdata.core.AlertType
 import lk.smartdata.core.AppConfig
 import lk.smartdata.core.ConnectionConfig
@@ -67,20 +70,20 @@ fun ConnectionEditor(config: AppConfig, id: ConnectionId, model: ConfigViewModel
     val search by model.snmp.collectAsStateWithLifecycle()
     DisposableEffect(Unit) { onDispose { model.clearSnmpSearch() } }
 
-    var name by remember { mutableStateOf(original.name) }
-    var enabled by remember { mutableStateOf(original.enabled) }
-    var speed by remember { mutableStateOf(original.minDownMbps.toString().removeSuffix(".0")) }
-    var daytime by remember { mutableStateOf(original.limits.daytimeMb?.toString().orEmpty()) }
-    var daily by remember { mutableStateOf(original.limits.dailyMb?.toString().orEmpty()) }
-    var monthly by remember { mutableStateOf(original.limits.monthlyMb?.toString().orEmpty()) }
-    var ssid5 by remember { mutableStateOf(router?.ssid5.orEmpty()) }
-    var ssid24 by remember { mutableStateOf(router?.ssid24.orEmpty()) }
-    var security by remember { mutableStateOf(router?.security ?: WifiSecurity.WPA2) }
+    var name by rememberSaveable { mutableStateOf(original.name) }
+    var enabled by rememberSaveable { mutableStateOf(original.enabled) }
+    var speed by rememberSaveable { mutableStateOf(original.minDownMbps.toString().removeSuffix(".0")) }
+    var daytime by rememberSaveable { mutableStateOf(original.limits.daytimeMb?.toString().orEmpty()) }
+    var daily by rememberSaveable { mutableStateOf(original.limits.dailyMb?.toString().orEmpty()) }
+    var monthly by rememberSaveable { mutableStateOf(original.limits.monthlyMb?.toString().orEmpty()) }
+    var ssid5 by rememberSaveable { mutableStateOf(router?.ssid5.orEmpty()) }
+    var ssid24 by rememberSaveable { mutableStateOf(router?.ssid24.orEmpty()) }
+    var security by rememberSaveable { mutableStateOf(router?.security ?: WifiSecurity.WPA2) }
     var password by remember { mutableStateOf("") }
-    var gateway by remember { mutableStateOf(router?.gatewayIp.orEmpty()) }
-    var snmp by remember { mutableStateOf(router?.snmpEnabled ?: false) }
+    var gateway by rememberSaveable { mutableStateOf(router?.gatewayIp.orEmpty()) }
+    var snmp by rememberSaveable { mutableStateOf(router?.snmpEnabled ?: false) }
     var community by remember { mutableStateOf("") }
-    var ifIndex by remember { mutableStateOf(router?.snmpInterfaceIndex?.toString().orEmpty()) }
+    var ifIndex by rememberSaveable { mutableStateOf(router?.snmpInterfaceIndex?.toString().orEmpty()) }
 
     val named = ssid5.isNotBlank() || ssid24.isNotBlank()
     val speedError = if (speed.toDoubleOrNull() == null) "Enter a number, or 0 for no minimum" else null
@@ -296,11 +299,16 @@ private fun <T> List<T>.moved(index: Int, by: Int): List<T> {
     return toMutableList().apply { add(index + by, removeAt(index)) }
 }
 
+private val ruleSaver = Saver<ScheduleRule, String>(
+    save = { Json.encodeToString(ScheduleRule.serializer(), it) },
+    restore = { Json.decodeFromString(ScheduleRule.serializer(), it) },
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScheduleEditor(config: AppConfig, id: String, model: ConfigViewModel, close: () -> Unit) {
     val existing = config.schedules.firstOrNull { it.id == id }
-    var rule by remember {
+    var rule by rememberSaveable(stateSaver = ruleSaver) {
         mutableStateOf(existing ?: ScheduleRule(UUID.randomUUID().toString(), "", startMinute = 18 * 60, endMinute = 22 * 60))
     }
     val datesValid = rule.startLocalDate.let { from -> rule.endLocalDate.let { to -> from == null || to == null || from <= to } }

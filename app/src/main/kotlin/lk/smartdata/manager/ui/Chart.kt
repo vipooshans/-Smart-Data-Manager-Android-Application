@@ -94,9 +94,9 @@ fun UsageChart(bars: List<ChartBar>, names: Map<ConnectionId, String>) {
             val width = (slot * 0.7f).coerceAtMost(24.dp.toPx())
             val gap = 2.dp.toPx()
             val radius = CornerRadius(4.dp.toPx())
-            // Labels are thinned until neighbours cannot touch, counting back from the newest.
+            // Labels are thinned until neighbours cannot touch. The newest may shift left by half its width.
             val widest = bars.maxOf { measurer.measure(it.shortLabel, label).size.width }
-            val every = ceil((widest + 8.dp.toPx()) / slot).toInt().coerceAtLeast(1)
+            val every = ceil((widest * 1.5f + 8.dp.toPx()) / slot).toInt().coerceAtLeast(1)
             bars.forEachIndexed { i, bar ->
                 val center = left + slot * (i + 0.5f)
                 val alpha = if (selected == null || selected == i) 1f else 0.45f

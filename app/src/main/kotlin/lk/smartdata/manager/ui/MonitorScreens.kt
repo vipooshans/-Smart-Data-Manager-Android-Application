@@ -75,6 +75,11 @@ fun DashboardScreen(config: AppConfig, configModel: ConfigViewModel, access: Acc
                         Text(if (state.busy == Trigger.SPEED_TEST) "Testing…" else "Test speed")
                     }
                 }
+                val tested = state.active?.let { state.connections[it]?.health }
+                val attempt = tested?.speedAttemptAt
+                if (attempt != null && attempt > (tested.speedAt ?: 0) && state.busy == null) {
+                    StatusLine("The test at ${formatTime(attempt, zone)} could not be completed.", R.drawable.ic_warning, LocalDataColors.current.warning)
+                }
                 Secondary("A speed test uses about ${config.speedTestDownloadMb + 1} MB, or twice that if the result is slow.")
             }
         }
