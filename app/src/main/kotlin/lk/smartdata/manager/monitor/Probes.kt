@@ -198,7 +198,8 @@ class WifiScanner(context: Context, private val watcher: NetworkWatcher) {
     /** `null` when Android will not reveal scan results, which is different from "nothing in range". */
     @SuppressLint("MissingPermission")
     fun visible(): List<VisibleWifi>? {
-        if (!watcher.hasLocationPermission() || !wifiManager.isWifiEnabled) return null
+        if (!wifiManager.isWifiEnabled) return emptyList() // Certain: no router can be reached.
+        if (!watcher.hasLocationPermission()) return null
         val results = try {
             wifiManager.scanResults
         } catch (_: SecurityException) {

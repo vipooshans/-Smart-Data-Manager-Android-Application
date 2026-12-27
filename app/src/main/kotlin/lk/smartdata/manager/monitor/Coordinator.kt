@@ -382,7 +382,10 @@ class Coordinator(
                 runtime = runtime.copy(pending = null)
                 return null
             }
-            if (switchInProgress(decision)) return null
+            if (switchInProgress(decision)) {
+                if (runtime.pending?.target?.isWifi == true) scanner.requestScan()
+                return null
+            }
             return when (decision.action) {
                 Action.STAY -> {
                     runtime = runtime.copy(pending = null)
@@ -440,6 +443,8 @@ class Coordinator(
                 return null
             }
             val status = controller.publish(config, listOf(target).filter { it.isWifi }, band)
+            // Android considers a new suggestion only after a scan, which it may otherwise delay for minutes.
+            if (target.isWifi && status == SuggestionStatus.ACCEPTED) scanner.requestScan()
             when (status) {
                 SuggestionStatus.ACCEPTED -> runtime = runtime.copy(
                     pending = PendingSwitch(
@@ -498,7 +503,8 @@ class Coordinator(
         const val ROUTER_POLL_MS = 5 * 60_000L
         const val SYSTEM_USAGE_MS = 5 * 60_000L
         const val RECHECK_MS = 5 * 60_000L
-        const val SWITCH_TIMEOUT_MS = 90_000L
+        /** Android spaces its own scans up to 160 seconds apart, and may refuse ours in the background. */
+        const val SWITCH_TIMEOUT_MS = 200_000L
         const val DAY_MS = 86_400_000L
     }
 }
